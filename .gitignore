@@ -1,0 +1,11 @@
+# Environment variables
+.env
+
+# Binaries / build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/chatbot-rag-crm
+/bin/
