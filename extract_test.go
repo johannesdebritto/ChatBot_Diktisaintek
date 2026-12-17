@@ -15,6 +15,9 @@ func TestInferCategoryAndTopic(t *testing.T) {
 	if got := inferCategory("pedoman/Buku_2.docx"); got != "pedoman" {
 		t.Fatalf("expected pedoman, got %q", got)
 	}
+	if got := inferCategory("Panduan/Panduan_Teknis_40_Tahun_2025_Transaksi_Resiprokal.pdf"); got != "panduan" {
+		t.Fatalf("expected panduan, got %q", got)
+	}
 	if got := inferCategory("qna/daftar_tanya.txt"); got != "qna" {
 		t.Fatalf("expected qna, got %q", got)
 	}

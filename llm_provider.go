@@ -173,6 +173,7 @@ func (p *aiProvider) generateGeminiReply(ctx context.Context, systemInstruction,
 func supportsCustomTemperature(model string) bool {
 	m := strings.ToLower(strings.TrimSpace(model))
 	return !strings.HasPrefix(m, "gpt-5") &&
+		!strings.HasPrefix(m, "gpt-6") &&
 		!strings.HasPrefix(m, "o1") &&
 		!strings.HasPrefix(m, "o3") &&
 		!strings.HasPrefix(m, "o4")

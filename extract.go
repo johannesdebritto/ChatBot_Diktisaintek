@@ -59,6 +59,8 @@ func inferCategory(relPath string) string {
 		return "peraturan"
 	case strings.Contains(lower, "pedoman/"):
 		return "pedoman"
+	case strings.Contains(lower, "panduan/"):
+		return "panduan"
 	case strings.Contains(lower, "qna/"):
 		return "qna"
 	default:

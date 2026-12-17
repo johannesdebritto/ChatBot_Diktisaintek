@@ -4,17 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Asisten Anggaran AI — RAG Knowledge Assistant</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
   <style>
     :root {
       --bg-app: #f8fafc;
       --bg-sidebar: #0f172a;
       --bg-sidebar-hover: #1e293b;
+      --bg-sidebar-active: rgba(59, 130, 246, 0.22);
       --bg-surface: #ffffff;
       --bg-bot: #ffffff;
       --bg-user: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
       --bg-chip: #f1f5f9;
       --bg-chip-hover: #e2e8f0;
       --bg-code: #f1f5f9;
+      --bg-table-stripe: #f8fafc;
       --text-main: #0f172a;
       --text-muted: #64748b;
       --text-sidebar: #e2e8f0;
@@ -38,12 +41,14 @@
       --bg-app: #0b1120;
       --bg-sidebar: #070b14;
       --bg-sidebar-hover: #172033;
+      --bg-sidebar-active: rgba(59, 130, 246, 0.28);
       --bg-surface: #111827;
       --bg-bot: #162032;
       --bg-user: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       --bg-chip: #1e293b;
       --bg-chip-hover: #334155;
       --bg-code: #0f172a;
+      --bg-table-stripe: rgba(30, 41, 59, 0.45);
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
       --text-sidebar: #e2e8f0;
@@ -193,7 +198,7 @@
       width: 100%;
       text-align: left;
       background: transparent;
-      border: none;
+      border: 1px solid transparent;
       color: var(--text-sidebar);
       padding: 9px 10px;
       border-radius: 9px;
@@ -202,11 +207,18 @@
       display: flex;
       align-items: center;
       gap: 9px;
-      transition: background 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
 
     .topic-btn:hover {
       background: var(--bg-sidebar-hover);
+    }
+
+    .topic-btn.active {
+      background: var(--bg-sidebar-active);
+      border-color: rgba(96, 165, 250, 0.45);
+      color: #fff;
+      font-weight: 600;
     }
 
     .topic-badge {
@@ -285,8 +297,8 @@
     }
 
     .topbar {
-      height: 60px;
-      padding: 0 20px;
+      min-height: 62px;
+      padding: 8px 20px;
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
       display: flex;
@@ -335,16 +347,18 @@
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      flex-shrink: 0;
     }
 
     .pill-tag {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 6px 12px;
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent-text);
+      border: 1px solid rgba(37, 99, 235, 0.22);
       white-space: nowrap;
     }
 
@@ -374,7 +388,7 @@
     }
 
     .chat-container {
-      max-width: 840px;
+      max-width: 880px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -383,16 +397,16 @@
 
     /* Welcome Hero */
     .welcome-card {
-      margin: 28px auto 8px;
+      margin: 24px auto 8px;
       max-width: 720px;
       text-align: center;
-      padding: 28px 20px;
+      padding: 24px 20px;
     }
 
     .welcome-icon {
-      width: 58px;
-      height: 58px;
-      margin: 0 auto 16px;
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
       border-radius: 16px;
       background: linear-gradient(135deg, #2563eb, #06b6d4);
       display: grid;
@@ -401,8 +415,19 @@
       box-shadow: 0 10px 26px rgba(37, 99, 235, 0.25);
     }
 
+    .welcome-topic-banner {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
     .welcome-card h1 {
-      font-size: 23px;
+      font-size: 22px;
       font-weight: 700;
       letter-spacing: -0.02em;
       margin-bottom: 8px;
@@ -412,8 +437,17 @@
       font-size: 14.5px;
       color: var(--text-muted);
       max-width: 560px;
-      margin: 0 auto 24px;
+      margin: 0 auto 22px;
       line-height: 1.6;
+    }
+
+    .suggestions-hint {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
 
     .suggestions-grid {
@@ -427,7 +461,7 @@
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 14px 16px;
+      padding: 13px 15px;
       cursor: pointer;
       transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
       box-shadow: var(--shadow-sm);
@@ -445,7 +479,7 @@
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--accent-text);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .suggestion-text {
@@ -491,7 +525,8 @@
     }
 
     .msg-body {
-      max-width: 82%;
+      max-width: 86%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -502,13 +537,14 @@
     }
 
     .bubble {
-      padding: 13px 16px;
+      padding: 14px 17px;
       border-radius: var(--radius-lg);
       font-size: 14.5px;
       line-height: 1.65;
       box-shadow: var(--shadow-sm);
       word-wrap: break-word;
       overflow-wrap: anywhere;
+      max-width: 100%;
     }
 
     .msg-row.user .bubble {
@@ -581,20 +617,90 @@
       margin: 8px 0 12px;
       color: var(--text-muted);
     }
+
+    /* Nice responsive tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 10px 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
     .md-content table {
       width: 100%;
       border-collapse: collapse;
-      margin: 10px 0 12px;
       font-size: 13.5px;
+      min-width: 360px;
     }
     .md-content th, .md-content td {
-      border: 1px solid var(--border);
-      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      padding: 9px 12px;
       text-align: left;
+      vertical-align: top;
+    }
+    .md-content th:last-child, .md-content td:last-child {
+      border-right: none;
+    }
+    .md-content tr:last-child td {
+      border-bottom: none;
     }
     .md-content th {
       background: var(--bg-chip);
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .md-content tbody tr:nth-child(even) {
+      background: var(--bg-table-stripe);
+    }
+
+    /* Mermaid diagram card */
+    .mermaid-wrap {
+      margin: 12px 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg-app);
+      overflow: hidden;
+    }
+    .mermaid-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      background: var(--bg-chip);
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
       font-weight: 600;
+      color: var(--text-muted);
+    }
+    .mermaid-toggle-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mermaid-toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .mermaid-render {
+      padding: 14px;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+    .mermaid-render svg {
+      max-width: 100%;
+      height: auto;
+    }
+    .mermaid-fallback {
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--text-muted);
     }
 
     /* Source pills & actions */
@@ -699,7 +805,7 @@
     }
 
     .composer-box {
-      max-width: 840px;
+      max-width: 880px;
       margin: 0 auto;
       background: var(--bg-surface);
       border: 1.5px solid var(--border-strong);
@@ -760,7 +866,7 @@
     }
 
     .composer-hint {
-      max-width: 840px;
+      max-width: 880px;
       margin: 7px auto 0;
       text-align: center;
       font-size: 11.5px;
@@ -775,8 +881,582 @@
       z-index: 25;
     }
 
-    /* Responsive */
+    /* User Footer in Sidebar */
+    .user-footer {
+      padding: 12px 14px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .user-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .user-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #2563eb);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .user-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .user-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-meta-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .user-handle {
+      font-size: 11px;
+      color: var(--text-sidebar-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .role-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .role-badge.admin {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .role-badge.user {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+    }
+
+    .user-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .user-action-btn {
+      flex: 1;
+      min-width: 72px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-sidebar);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .user-action-btn:hover {
+      background: var(--bg-sidebar-hover);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .user-action-btn.admin-btn {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
+    .user-action-btn.logout-btn:hover {
+      border-color: rgba(248, 113, 113, 0.5);
+      color: #fca5a5;
+    }
+
+    .admin-top-btn {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.12);
+      color: #d97706;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    [data-theme="dark"] .admin-top-btn {
+      color: #fbbf24;
+    }
+
+    .admin-top-btn:hover {
+      background: rgba(245, 158, 11, 0.22);
+    }
+
+    /* Auth Screen */
+    .auth-screen {
+      min-height: 100dvh;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: radial-gradient(circle at top right, rgba(37, 99, 235, 0.14), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(6, 182, 212, 0.12), transparent 45%),
+                  var(--bg-app);
+      position: relative;
+    }
+
+    .auth-theme-corner {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 26px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .auth-brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .auth-brand p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-chip);
+      border-radius: 11px;
+      padding: 4px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .auth-tab.active {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-input:focus, .form-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .pw-wrap .form-input {
+      padding-right: 42px;
+    }
+
+    .pw-eye-btn {
+      position: absolute;
+      right: 8px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 5px;
+      display: grid;
+      place-items: center;
+    }
+
+    .pw-eye-btn:hover {
+      color: var(--text-main);
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .alert-box {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    .alert-box.error {
+      display: block;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .alert-box.success {
+      display: block;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #059669;
+    }
+
+    [data-theme="dark"] .alert-box.success {
+      color: #6ee7b7;
+    }
+
+    .auth-note {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Modals (Password & Admin Panel) */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.6);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 90dvh;
+    }
+
+    .modal-box.wide {
+      max-width: 960px;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-close-btn {
+      background: var(--bg-chip);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent-text);
+    }
+
+    .stat-lbl {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .admin-tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .admin-tab {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .admin-tab.active {
+      color: var(--accent-text);
+      border-bottom-color: var(--accent);
+    }
+
+    .admin-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .inline-user-form {
+      display: none;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      gap: 10px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: end;
+    }
+
+    .inline-user-form.open {
+      display: grid;
+    }
+
+    .admin-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 580px;
+    }
+
+    .admin-table th, .admin-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .admin-table th {
+      background: var(--bg-chip);
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .admin-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .mini-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 4px;
+      margin-bottom: 2px;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .mini-btn.danger:hover {
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .status-pill.on {
+      background: rgba(16, 185, 129, 0.16);
+      color: #059669;
+    }
+
+    .status-pill.off {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .upload-card {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .upload-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .upload-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
     @media (max-width: 860px) {
+      .upload-grid {
+        grid-template-columns: 1fr;
+      }
+      .stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .inline-user-form.open {
+        grid-template-columns: 1fr;
+      }
       .sidebar {
         position: fixed;
         top: 0;
@@ -793,20 +1473,90 @@
       .menu-btn {
         display: grid;
       }
-      .pill-tag {
+      .topbar-subtitle {
         display: none;
+      }
+      .pill-tag {
+        font-size: 11px;
+        padding: 4px 9px;
       }
       .suggestions-grid {
         grid-template-columns: 1fr;
       }
       .msg-body {
-        max-width: 90%;
+        max-width: 92%;
       }
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Auth Screen -->
+  <section class="auth-screen" id="authScreen">
+    <div class="auth-theme-corner">
+      <button class="icon-btn" onclick="toggleTheme()" title="Ganti tema terang/gelap" aria-label="Ganti tema">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo">AI</div>
+        <div>
+          <h1>Asisten Anggaran AI</h1>
+          <p>Portal Konsultasi RAG • Peraturan &amp; Pedoman</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLoginBtn" type="button" onclick="switchAuthTab('login')">Masuk</button>
+        <button class="auth-tab" id="tabRegisterBtn" type="button" onclick="switchAuthTab('register')">Daftar Akun</button>
+      </div>
+
+      <div class="alert-box" id="authAlert"></div>
+
+      <form id="loginForm" onsubmit="submitLogin(event)">
+        <div class="form-group">
+          <label for="loginUsername">Username</label>
+          <input class="form-input" id="loginUsername" type="text" autocomplete="username" placeholder="Masukkan username" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <div class="pw-wrap">
+            <input class="form-input" id="loginPassword" type="password" autocomplete="current-password" placeholder="Masukkan password" required />
+            <button class="pw-eye-btn" type="button" onclick="togglePasswordVis('loginPassword')" aria-label="Lihat password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button class="primary-btn" id="loginSubmitBtn" type="submit">Masuk ke Chatbot</button>
+      </form>
+
+      <form id="registerForm" style="display:none" onsubmit="submitRegister(event)">
+        <div class="form-group">
+          <label for="regFullName">Nama Lengkap</label>
+          <input class="form-input" id="regFullName" type="text" placeholder="Contoh: Budi Santoso" required />
+        </div>
+        <div class="form-group">
+          <label for="regUsername">Username</label>
+          <input class="form-input" id="regUsername" type="text" autocomplete="username" placeholder="3-32 karakter (huruf/angka/._-)" required />
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Password</label>
+          <div class="pw-wrap">
+            <input class="form-input" id="regPassword" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter" required />
+            <button class="pw-eye-btn" type="button" onclick="togglePasswordVis('regPassword')" aria-label="Lihat password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button class="primary-btn" id="regSubmitBtn" type="submit">Buat Akun User</button>
+      </form>
+
+      <div class="auth-note">Akses dilindungi akun &amp; password. Hubungi Admin jika butuh reset password.</div>
+    </div>
+  </section>
+
+  <div class="app-shell" id="appShell" style="display:none">
     <div class="backdrop" id="backdrop" onclick="toggleSidebar(false)"></div>
 
     <!-- Sidebar -->
@@ -826,21 +1576,21 @@
       </div>
 
       <div class="sidebar-section">
-        <div class="sidebar-label">Fokus Topik Anggaran</div>
-        <div class="topic-list">
-          <button class="topic-btn" onclick="askPreset('Bagaimana tahapan dan ketentuan perencanaan anggaran K/L dan sekolah?')">
+        <div class="sidebar-label">Topik Anggaran</div>
+        <div class="topic-list" id="topicList">
+          <button class="topic-btn" data-topic="Perencanaan Anggaran" onclick="selectTopic('Perencanaan Anggaran')">
             <span class="topic-badge" style="background:#38bdf8"></span>
             Perencanaan Anggaran
           </button>
-          <button class="topic-btn" onclick="askPreset('Bagaimana prosedur dan ketentuan pelaksanaan anggaran satker?')">
+          <button class="topic-btn" data-topic="Pelaksanaan Anggaran" onclick="selectTopic('Pelaksanaan Anggaran')">
             <span class="topic-badge" style="background:#34d399"></span>
             Pelaksanaan Anggaran
           </button>
-          <button class="topic-btn" onclick="askPreset('Apa saja ketentuan penyusunan dan pelaporan keuangan satker?')">
+          <button class="topic-btn" data-topic="Pelaporan Keuangan" onclick="selectTopic('Pelaporan Keuangan')">
             <span class="topic-badge" style="background:#fbbf24"></span>
             Pelaporan Keuangan
           </button>
-          <button class="topic-btn" onclick="askPreset('Jelaskan ketentuan penggunaan BMN menurut PMK 40 Tahun 2024')">
+          <button class="topic-btn" data-topic="Peraturan &amp; BMN" onclick="selectTopic('Peraturan & BMN')">
             <span class="topic-badge" style="background:#a78bfa"></span>
             Peraturan &amp; BMN
           </button>
@@ -857,8 +1607,22 @@
         <div class="history-list" id="historyList"></div>
       </div>
 
-      <div class="sidebar-footer">
-        Sumber referensi: Peraturan (PMK), Pedoman K/L &amp; Satker, serta dokumen internal.
+      <div class="user-footer">
+        <div class="user-card">
+          <div class="user-avatar" id="userAvatar">U</div>
+          <div class="user-info">
+            <div class="user-name" id="userFullName">Pengguna</div>
+            <div class="user-meta-line">
+              <span class="user-handle" id="userHandle">@user</span>
+              <span class="role-badge user" id="userRoleBadge">USER</span>
+            </div>
+          </div>
+        </div>
+        <div class="user-actions">
+          <button class="user-action-btn admin-btn" id="sidebarAdminBtn" style="display:none" onclick="openAdminModal()">Panel Admin</button>
+          <button class="user-action-btn" onclick="openPasswordModal()">Password</button>
+          <button class="user-action-btn logout-btn" onclick="logout()">Keluar</button>
+        </div>
       </div>
     </aside>
 
@@ -870,12 +1634,16 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
           <div class="topbar-title-wrap">
-            <div class="topbar-title" id="chatTitle">Konsultasi Anggaran Berbasis Dokumen</div>
-            <div class="topbar-subtitle">Jawaban mengacu pada Peraturan &amp; Pedoman resmi</div>
+            <div class="topbar-title" id="chatTitle">Topik diskusi: Umum</div>
+            <div class="topbar-subtitle">Jawaban mengacu pada Peraturan &amp; Pedoman resmi (mendukung Tabel &amp; Diagram)</div>
           </div>
         </div>
         <div class="topbar-actions">
-          <span class="pill-tag">RAG Knowledge Base</span>
+          <span class="pill-tag" id="activeTopicPill">Topik diskusi: Umum</span>
+          <button class="admin-top-btn" id="adminTopBtn" type="button" onclick="openAdminModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Panel Admin
+          </button>
           <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Ganti tema terang/gelap" aria-label="Ganti tema">
             <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
@@ -888,56 +1656,260 @@
 
       <div class="composer-outer">
         <div class="composer-box">
-          <textarea id="input" rows="1" placeholder="Tanyakan seputar Perencanaan, Pelaksanaan, Pelaporan Anggaran, atau PMK..."></textarea>
+          <textarea id="input" rows="1" placeholder="Ketik pertanyaan Anda di sini..."></textarea>
           <button class="send-btn" id="sendBtn" onclick="sendMessage()" aria-label="Kirim pesan">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
           </button>
         </div>
-        <div class="composer-hint">Tekan <strong>Enter</strong> untuk mengirim, <strong>Shift + Enter</strong> untuk baris baru.</div>
+        <div class="composer-hint">Tekan <strong>Enter</strong> untuk mengirim, <strong>Shift + Enter</strong> untuk baris baru. Anda bisa meminta format tabel atau diagram alur.</div>
       </div>
     </main>
   </div>
 
+  <!-- Modal Ubah Password -->
+  <div class="modal-backdrop" id="passwordModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Ubah Password Akun</h2>
+        <button class="modal-close-btn" type="button" onclick="closePasswordModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-box" id="pwAlert"></div>
+        <form onsubmit="submitChangePassword(event)">
+          <div class="form-group">
+            <label for="oldPw">Password Lama</label>
+            <input class="form-input" id="oldPw" type="password" required />
+          </div>
+          <div class="form-group">
+            <label for="newPw">Password Baru (min. 6 karakter)</label>
+            <input class="form-input" id="newPw" type="password" required />
+          </div>
+          <div class="form-group">
+            <label for="confirmPw">Ulangi Password Baru</label>
+            <input class="form-input" id="confirmPw" type="password" required />
+          </div>
+          <button class="primary-btn" type="submit">Simpan Password Baru</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Panel Admin -->
+  <div class="modal-backdrop" id="adminModal">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <h2>Panel Admin — Manajemen User, RAG &amp; Log</h2>
+        <button class="modal-close-btn" type="button" onclick="closeAdminModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-box" id="adminAlert"></div>
+
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-val" id="statUsers">0</div><div class="stat-lbl">Total Akun</div></div>
+          <div class="stat-card"><div class="stat-val" id="statDocs">0</div><div class="stat-lbl">Dokumen RAG</div></div>
+          <div class="stat-card"><div class="stat-val" id="statChunks">0</div><div class="stat-lbl">Potongan Teks</div></div>
+          <div class="stat-card"><div class="stat-val" id="statChats">0</div><div class="stat-lbl">Total Pertanyaan</div></div>
+        </div>
+
+        <div class="admin-tabs">
+          <button class="admin-tab active" data-admintab="users" onclick="switchAdminTab('users')">Manajemen User &amp; Password</button>
+          <button class="admin-tab" data-admintab="docs" onclick="switchAdminTab('docs')">Dokumen RAG</button>
+          <button class="admin-tab" data-admintab="logs" onclick="switchAdminTab('logs')">Riwayat Tanya Jawab</button>
+        </div>
+
+        <div id="adminTabUsers">
+          <div class="admin-toolbar">
+            <span style="font-size:13px;color:var(--text-muted)">Kelola akun pengguna, admin, status aktif, dan reset password.</span>
+            <button class="mini-btn" style="padding:7px 12px;background:var(--accent);color:#fff;border-color:var(--accent)" type="button" onclick="toggleAddUserForm()">+ Tambah User</button>
+          </div>
+
+          <form class="inline-user-form" id="addUserForm" onsubmit="submitAddUser(event)">
+            <div>
+              <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px">Username</label>
+              <input class="form-input" id="newUserUsername" type="text" placeholder="misal: budi" required />
+            </div>
+            <div>
+              <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px">Nama Lengkap</label>
+              <input class="form-input" id="newUserFullName" type="text" placeholder="Nama lengkap" required />
+            </div>
+            <div>
+              <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px">Password Awal</label>
+              <input class="form-input" id="newUserPassword" type="password" placeholder="Min. 6 karakter" required />
+            </div>
+            <div>
+              <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px">Role</label>
+              <div style="display:flex;gap:6px">
+                <select class="form-select" id="newUserRole">
+                  <option value="user">User</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <button class="primary-btn" style="width:auto;padding:10px 14px" type="submit">Simpan</button>
+              </div>
+            </div>
+          </form>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Nama</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="adminTabDocs" style="display:none">
+          <div class="upload-card">
+            <div class="upload-card-head">
+              <div>
+                <div class="upload-card-title">Upload &amp; Training Dokumen ke RAG</div>
+                <div style="font-size:12px;color:var(--text-muted)">Mendukung PDF, Word (.docx), PowerPoint (.pptx), TXT, dan Markdown (maks. 50 MB).</div>
+              </div>
+              <button class="mini-btn" id="scanDataBtn" style="padding:7px 12px" type="button" onclick="triggerScanData()">Scan &amp; Training Folder data/</button>
+            </div>
+            <form class="upload-grid" id="uploadDocForm" onsubmit="submitUploadDoc(event)">
+              <div>
+                <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px">Pilih File Dokumen</label>
+                <input class="form-input" id="uploadFileInput" type="file" accept=".pdf,.docx,.pptx,.txt,.md" required />
+              </div>
+              <div>
+                <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px">Kategori Folder</label>
+                <select class="form-select" id="uploadCategory">
+                  <option value="panduan">Panduan</option>
+                  <option value="pedoman">Pedoman</option>
+                  <option value="peraturan">Peraturan</option>
+                  <option value="qna">QnA</option>
+                  <option value="umum">Umum</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px">Topik</label>
+                <select class="form-select" id="uploadTopic">
+                  <option value="auto">Otomatis (dari nama file)</option>
+                  <option value="perencanaan">Perencanaan Anggaran</option>
+                  <option value="pelaksanaan">Pelaksanaan Anggaran</option>
+                  <option value="pelaporan">Pelaporan Keuangan</option>
+                  <option value="umum">Umum</option>
+                </select>
+              </div>
+              <div>
+                <button class="primary-btn" id="uploadSubmitBtn" style="width:auto;padding:10px 14px;white-space:nowrap" type="submit">Upload &amp; Training</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Nama File</th>
+                  <th>Kategori</th>
+                  <th>Topik</th>
+                  <th>Tipe</th>
+                  <th>Potongan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adminDocsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="adminTabLogs" style="display:none">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Topik</th>
+                  <th>Pertanyaan</th>
+                  <th>Sumber</th>
+                  <th>Waktu</th>
+                </tr>
+              </thead>
+              <tbody id="adminLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_KEY = "anggaran_rag_sessions_v1";
+    const STORAGE_KEY_PREFIX = "anggaran_rag_sessions_v2_";
     const THEME_KEY = "anggaran_rag_theme_v1";
 
+    const authScreen = document.getElementById("authScreen");
+    const appShell = document.getElementById("appShell");
+    const authAlert = document.getElementById("authAlert");
     const chatScroll = document.getElementById("chatScroll");
     const chatContainer = document.getElementById("chatContainer");
     const historyList = document.getElementById("historyList");
     const chatTitleEl = document.getElementById("chatTitle");
+    const activeTopicPill = document.getElementById("activeTopicPill");
     const inputEl = document.getElementById("input");
     const sendBtn = document.getElementById("sendBtn");
     const sidebarEl = document.getElementById("sidebar");
     const backdropEl = document.getElementById("backdrop");
 
-    let sessions = loadSessions();
-    let activeSessionId = sessions.length ? sessions[0].id : null;
+    let currentUser = null;
+    let sessions = [];
+    let activeSessionId = null;
+    let selectedTopic = "";
     let isSending = false;
+    let mermaidCounter = 0;
 
-    const PRESETS = [
-      {
-        cat: "Perencanaan Anggaran",
-        text: "Bagaimana tahapan penyusunan perencanaan anggaran K/L dan sekolah?"
-      },
-      {
-        cat: "Pelaksanaan Anggaran",
-        text: "Apa saja prosedur penting dalam pelaksanaan anggaran satker?"
-      },
-      {
-        cat: "Pelaporan Keuangan",
-        text: "Bagaimana ketentuan penyusunan laporan keuangan dan akuntansi satker?"
-      },
-      {
-        cat: "Peraturan (PMK)",
-        text: "Apa saja aturan penggunaan Barang Milik Negara (BMN) pada PMK 40 Tahun 2024?"
-      }
-    ];
+    const TOPIC_PRESETS = {
+      "": [
+        { cat: "Perencanaan Anggaran", text: "Bagaimana tahapan penyusunan perencanaan anggaran K/L?" },
+        { cat: "Pelaksanaan Anggaran", text: "Buatkan diagram alur prosedur pelaksanaan anggaran satker" },
+        { cat: "Pelaporan Keuangan", text: "Buatkan tabel komponen laporan keuangan satker" },
+        { cat: "Peraturan & BMN", text: "Apa saja ketentuan penggunaan BMN pada PMK 40 Tahun 2024?" }
+      ],
+      "Perencanaan Anggaran": [
+        { cat: "Tahapan", text: "Bagaimana tahapan penyusunan RKA-KL dalam perencanaan anggaran?" },
+        { cat: "Diagram Alur", text: "Buatkan diagram alur perencanaan anggaran satker" }
+      ],
+      "Pelaksanaan Anggaran": [
+        { cat: "Prosedur", text: "Apa saja tahapan utama pelaksanaan anggaran K/L?" },
+        { cat: "Tabel & Alur", text: "Buatkan tabel ringkasan dan diagram alur revisi/pelaksanaan anggaran" }
+      ],
+      "Pelaporan Keuangan": [
+        { cat: "Komponen", text: "Buatkan tabel komponen laporan keuangan dan akuntansi K/L" },
+        { cat: "Alur Pelaporan", text: "Buatkan diagram alur penyusunan laporan keuangan satker" }
+      ],
+      "Peraturan & BMN": [
+        { cat: "PMK 40/2024", text: "Buatkan tabel bentuk penggunaan BMN menurut PMK 40 Tahun 2024" },
+        { cat: "Peraturan", text: "Apa saja poin penting peraturan pengelolaan anggaran yang tersedia?" }
+      ]
+    };
+
+    function getInitialTopic() {
+      const s = sessions.find(x => x.id === activeSessionId);
+      return (s && s.topic) ? s.topic : "";
+    }
 
     function initTheme() {
       const saved = localStorage.getItem(THEME_KEY) || "light";
       document.documentElement.setAttribute("data-theme", saved);
       updateThemeIcon(saved);
+      configureMermaid(saved);
+    }
+
+    function configureMermaid(theme) {
+      if (typeof mermaid === "undefined") return;
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "strict",
+        theme: theme === "dark" ? "dark" : "default",
+        flowchart: { useMaxWidth: true, htmlLabels: false }
+      });
     }
 
     function toggleTheme() {
@@ -946,6 +1918,8 @@
       document.documentElement.setAttribute("data-theme", next);
       localStorage.setItem(THEME_KEY, next);
       updateThemeIcon(next);
+      configureMermaid(next);
+      renderMessages();
     }
 
     function updateThemeIcon(theme) {
@@ -962,9 +1936,13 @@
       backdropEl.classList.toggle("show", open);
     }
 
+    function storageKey() {
+      return STORAGE_KEY_PREFIX + (currentUser ? currentUser.username : "guest");
+    }
+
     function loadSessions() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(storageKey());
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
       } catch {
@@ -974,7 +1952,7 @@
 
     function saveSessions() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 25)));
+        localStorage.setItem(storageKey(), JSON.stringify(sessions.slice(0, 25)));
       } catch {}
     }
 
@@ -982,7 +1960,23 @@
       return sessions.find(s => s.id === activeSessionId) || null;
     }
 
+    function getCurrentTopicLabel() {
+      const s = getActiveSession();
+      const topic = (s && s.topic) ? s.topic : selectedTopic;
+      return topic || "Umum";
+    }
+
+    // Klik topik di sidebar: masuk ke ruang diskusi topik tersebut TANPA mengirim pertanyaan otomatis
+    function selectTopic(topicName) {
+      selectedTopic = topicName;
+      activeSessionId = null;
+      toggleSidebar(false);
+      renderAll();
+      inputEl.focus();
+    }
+
     function startNewChat() {
+      selectedTopic = "";
       activeSessionId = null;
       toggleSidebar(false);
       renderAll();
@@ -998,6 +1992,8 @@
 
     function selectSession(id) {
       activeSessionId = id;
+      const s = getActiveSession();
+      selectedTopic = (s && s.topic) ? s.topic : "";
       toggleSidebar(false);
       renderAll();
     }
@@ -1018,10 +2014,24 @@
         .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
     }
 
-    function renderMarkdown(rawText) {
+    function splitTableCells(rowLine) {
+      let inner = rowLine.trim();
+      if (inner.startsWith("|")) inner = inner.slice(1);
+      if (inner.endsWith("|")) inner = inner.slice(0, -1);
+      return inner.split("|");
+    }
+
+    function renderMarkdown(rawText, mermaidBlocks) {
       const text = (rawText || "").replace(/\r\n/g, "\n");
       const codeBlocks = [];
-      const withPlaceholders = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
+
+      const withPlaceholders = text.replace(/```([a-zA-Z0-9_-]*)\s*\n([\s\S]*?)```/g, (_, lang, code) => {
+        const cleanLang = (lang || "").trim().toLowerCase();
+        if (cleanLang === "mermaid") {
+          const idx = mermaidBlocks.length;
+          mermaidBlocks.push(code.trim());
+          return `@@MERMAIDBLOCK_${idx}@@`;
+        }
         const idx = codeBlocks.length;
         codeBlocks.push(`<pre><code>${escapeHTML(code.trimEnd())}</code></pre>`);
         return `@@CODEBLOCK_${idx}@@`;
@@ -1041,13 +2051,24 @@
 
       const flushTable = () => {
         if (!tableRows.length) return;
-        let tHtml = "<table>";
+        let tHtml = '<div class="table-wrap"><table>';
+        let bodyStarted = false;
         tableRows.forEach((row, idx) => {
-          if (idx === 1 && row.every(c => /^:?-{2,}:?$/.test(c.trim()))) return;
-          const tag = idx === 0 ? "th" : "td";
-          tHtml += "<tr>" + row.map(c => `<${tag}>${formatInlineMarkdown(escapeHTML(c.trim()))}</${tag}>`).join("") + "</tr>";
+          if (idx === 1 && row.every(c => /^:?-{2,}:?$/.test(c.trim()))) {
+            return;
+          }
+          if (idx === 0) {
+            tHtml += "<thead><tr>" + row.map(c => `<th>${formatInlineMarkdown(escapeHTML(c.trim()))}</th>`).join("") + "</tr></thead>";
+          } else {
+            if (!bodyStarted) {
+              tHtml += "<tbody>";
+              bodyStarted = true;
+            }
+            tHtml += "<tr>" + row.map(c => `<td>${formatInlineMarkdown(escapeHTML(c.trim()))}</td>`).join("") + "</tr>";
+          }
         });
-        tHtml += "</table>";
+        if (bodyStarted) tHtml += "</tbody>";
+        tHtml += "</table></div>";
         html += tHtml;
         tableRows = [];
       };
@@ -1055,6 +2076,15 @@
       for (const rawLine of lines) {
         const line = rawLine.trimEnd();
         const trimmed = line.trim();
+
+        const mermaidMatch = trimmed.match(/^@@MERMAIDBLOCK_(\d+)@@$/);
+        if (mermaidMatch) {
+          flushList();
+          flushTable();
+          const mIdx = Number(mermaidMatch[1]);
+          html += `<div class="mermaid-slot" data-mermaid-idx="${mIdx}"></div>`;
+          continue;
+        }
 
         const codeMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
         if (codeMatch) {
@@ -1064,10 +2094,9 @@
           continue;
         }
 
-        if (/^\|.*\|$/.test(trimmed)) {
+        if (/^\|.+\|$/.test(trimmed) || (trimmed.includes("|") && /^\|?[^|]+\|[^|]+/.test(trimmed) && (tableRows.length > 0 || trimmed.startsWith("|")))) {
           flushList();
-          const cells = trimmed.slice(1, -1).split("|");
-          tableRows.push(cells);
+          tableRows.push(splitTableCells(trimmed));
           continue;
         } else {
           flushTable();
@@ -1124,6 +2153,94 @@
       return html || `<p>${escapeHTML(text)}</p>`;
     }
 
+    async function hydrateMermaidSlots(containerEl, mermaidBlocks) {
+      const slots = containerEl.querySelectorAll(".mermaid-slot");
+      for (const slot of slots) {
+        const idx = Number(slot.getAttribute("data-mermaid-idx"));
+        const code = mermaidBlocks[idx] || "";
+
+        const wrap = document.createElement("div");
+        wrap.className = "mermaid-wrap";
+
+        const toolbar = document.createElement("div");
+        toolbar.className = "mermaid-toolbar";
+        toolbar.innerHTML = `<span>Diagram Alur (Mermaid)</span>`;
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "mermaid-toggle-btn";
+        toggleBtn.textContent = "Lihat Kode";
+        toolbar.appendChild(toggleBtn);
+
+        const renderBox = document.createElement("div");
+        renderBox.className = "mermaid-render";
+
+        const rawPre = document.createElement("pre");
+        rawPre.style.display = "none";
+        rawPre.style.margin = "0";
+        rawPre.style.border = "none";
+        rawPre.style.borderRadius = "0";
+        rawPre.innerHTML = `<code>${escapeHTML(code)}</code>`;
+
+        let showingCode = false;
+        toggleBtn.onclick = () => {
+          showingCode = !showingCode;
+          renderBox.style.display = showingCode ? "none" : "flex";
+          rawPre.style.display = showingCode ? "block" : "none";
+          toggleBtn.textContent = showingCode ? "Lihat Diagram" : "Lihat Kode";
+        };
+
+        wrap.appendChild(toolbar);
+        wrap.appendChild(renderBox);
+        wrap.appendChild(rawPre);
+        slot.replaceWith(wrap);
+
+        if (typeof mermaid === "undefined") {
+          renderBox.style.display = "none";
+          rawPre.style.display = "block";
+          toggleBtn.style.display = "none";
+          continue;
+        }
+
+        try {
+          mermaidCounter += 1;
+          const renderId = "mermaid_svg_" + mermaidCounter;
+          const sanitizedCode = code.replace(/<br\s*\/?>/gi, "\n");
+          const { svg } = await mermaid.render(renderId, sanitizedCode);
+          renderBox.innerHTML = svg;
+        } catch (err) {
+          renderBox.innerHTML = `<div class="mermaid-fallback">Diagram tidak dapat dirender otomatis. Klik <strong>Lihat Kode</strong> untuk melihat skema Mermaid.</div>`;
+        }
+      }
+    }
+
+    function renderTopicSidebar() {
+      const activeTopic = getCurrentTopicLabel();
+      document.querySelectorAll("#topicList .topic-btn").forEach(btn => {
+        const t = btn.getAttribute("data-topic") || "";
+        btn.classList.toggle("active", t === activeTopic);
+      });
+    }
+
+    function renderTopbarAndComposer() {
+      const topicLabel = getCurrentTopicLabel();
+      const session = getActiveSession();
+      const topicDisplay = "Topik diskusi: " + topicLabel;
+
+      activeTopicPill.textContent = topicDisplay;
+      if (session && session.messages.length) {
+        chatTitleEl.textContent = `${topicDisplay} — ${session.title}`;
+      } else {
+        chatTitleEl.textContent = topicDisplay;
+      }
+
+      if (topicLabel === "Umum") {
+        inputEl.placeholder = "Ketik pertanyaan seputar Perencanaan, Pelaksanaan, Pelaporan Anggaran, atau PMK...";
+      } else {
+        inputEl.placeholder = `Ketik pertanyaan Anda tentang ${topicLabel}...`;
+      }
+    }
+
     function renderHistory() {
       historyList.innerHTML = "";
       if (!sessions.length) {
@@ -1151,17 +2268,24 @@
       chatContainer.innerHTML = "";
 
       if (!session || !session.messages.length) {
-        chatTitleEl.textContent = "Konsultasi Anggaran Berbasis Dokumen";
+        const topicLabel = getCurrentTopicLabel();
+        const presets = TOPIC_PRESETS[selectedTopic] || TOPIC_PRESETS[""];
+
         const welcome = document.createElement("div");
         welcome.className = "welcome-card";
         welcome.innerHTML = `
           <div class="welcome-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z"/><line x1="9" y1="22" x2="15" y2="22"/></svg>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z"/><line x1="9" y1="22" x2="15" y2="22"/></svg>
           </div>
-          <h1>Asisten Informasi Anggaran (RAG)</h1>
-          <p>Ajukan pertanyaan seputar <strong>Perencanaan Anggaran</strong>, <strong>Pelaksanaan Anggaran</strong>, dan <strong>Pelaporan Keuangan</strong>. Jawaban disusun langsung dari dokumen Peraturan &amp; Pedoman resmi.</p>
+          <div class="welcome-topic-banner">Topik diskusi: ${escapeHTML(topicLabel)}</div>
+          <h1>${selectedTopic ? `Ruang Diskusi ${escapeHTML(topicLabel)}` : "Asisten Informasi Anggaran (RAG)"}</h1>
+          <p>${selectedTopic
+            ? `Silakan ketik pertanyaan Anda seputar <strong>${escapeHTML(topicLabel)}</strong> pada kolom di bawah ini. Anda juga dapat meminta AI menyajikan jawaban dalam bentuk <strong>tabel</strong> atau <strong>diagram alur</strong>.`
+            : "Pilih salah satu topik di sebelah kiri atau langsung ajukan pertanyaan seputar <strong>Perencanaan</strong>, <strong>Pelaksanaan</strong>, dan <strong>Pelaporan Keuangan</strong>."
+          }</p>
+          <div class="suggestions-hint">Contoh pertanyaan siap pakai (opsional)</div>
           <div class="suggestions-grid">
-            ${PRESETS.map((p, idx) => `
+            ${presets.map((p, idx) => `
               <button class="suggestion-card" type="button" data-preset="${idx}">
                 <div class="suggestion-cat">${escapeHTML(p.cat)}</div>
                 <div class="suggestion-text">${escapeHTML(p.text)}</div>
@@ -1171,7 +2295,7 @@
         `;
         welcome.querySelectorAll("[data-preset]").forEach(btn => {
           btn.addEventListener("click", () => {
-            const preset = PRESETS[Number(btn.getAttribute("data-preset"))];
+            const preset = presets[Number(btn.getAttribute("data-preset"))];
             if (preset) askPreset(preset.text);
           });
         });
@@ -1179,7 +2303,6 @@
         return;
       }
 
-      chatTitleEl.textContent = session.title;
       session.messages.forEach(msg => {
         chatContainer.appendChild(buildMessageNode(msg));
       });
@@ -1208,8 +2331,12 @@
       } else {
         const md = document.createElement("div");
         md.className = "md-content";
-        md.innerHTML = renderMarkdown(msg.text);
+        const mermaidBlocks = [];
+        md.innerHTML = renderMarkdown(msg.text, mermaidBlocks);
         bubble.appendChild(md);
+        if (mermaidBlocks.length) {
+          hydrateMermaidSlots(md, mermaidBlocks);
+        }
 
         if (msg.source) {
           const sources = msg.source.split(";").map(s => s.trim()).filter(Boolean);
@@ -1294,6 +2421,8 @@
     }
 
     function renderAll() {
+      renderTopicSidebar();
+      renderTopbarAndComposer();
       renderHistory();
       renderMessages();
     }
@@ -1327,7 +2456,8 @@
       if (!session) {
         session = {
           id: "sess_" + Date.now(),
-          title: text.length > 42 ? text.slice(0, 42) + "..." : text,
+          topic: selectedTopic,
+          title: text.length > 40 ? text.slice(0, 40) + "..." : text,
           messages: []
         };
         sessions.unshift(session);
@@ -1353,11 +2483,19 @@
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text })
+          body: JSON.stringify({
+            message: text,
+            topic: session.topic || ""
+          })
         });
 
         const data = await res.json();
         removeTypingNode();
+
+        if (res.status === 401) {
+          showAuthScreen(data.error || "Sesi login Anda berakhir. Silakan masuk kembali.");
+          return;
+        }
 
         session.messages.push({
           role: "bot",
@@ -1383,8 +2521,551 @@
       }
     }
 
+    /* Auth & Admin Functions */
+    function showAlert(el, msg, type) {
+      el.className = "alert-box" + (msg ? " " + type : "");
+      el.textContent = msg || "";
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("tabLoginBtn").classList.toggle("active", isLogin);
+      document.getElementById("tabRegisterBtn").classList.toggle("active", !isLogin);
+      document.getElementById("loginForm").style.display = isLogin ? "block" : "none";
+      document.getElementById("registerForm").style.display = isLogin ? "none" : "block";
+      showAlert(authAlert, "", "");
+    }
+
+    function togglePasswordVis(inputId) {
+      const el = document.getElementById(inputId);
+      el.type = el.type === "password" ? "text" : "password";
+    }
+
+    function showAuthScreen(errorMsg = "") {
+      currentUser = null;
+      appShell.style.display = "none";
+      authScreen.style.display = "flex";
+      showAlert(authAlert, errorMsg, errorMsg ? "error" : "");
+    }
+
+    function enterAuthenticatedApp(user) {
+      currentUser = user;
+      authScreen.style.display = "none";
+      appShell.style.display = "flex";
+
+      const displayName = user.full_name || user.username;
+      document.getElementById("userAvatar").textContent = displayName.slice(0, 2).toUpperCase();
+      document.getElementById("userFullName").textContent = displayName;
+      document.getElementById("userHandle").textContent = "@" + user.username;
+
+      const roleBadge = document.getElementById("userRoleBadge");
+      const isAdmin = user.role === "admin";
+      roleBadge.textContent = isAdmin ? "ADMIN" : "USER";
+      roleBadge.className = "role-badge " + (isAdmin ? "admin" : "user");
+
+      document.getElementById("sidebarAdminBtn").style.display = isAdmin ? "block" : "none";
+      document.getElementById("adminTopBtn").style.display = isAdmin ? "inline-flex" : "none";
+
+      sessions = loadSessions();
+      activeSessionId = sessions.length ? sessions[0].id : null;
+      selectedTopic = getInitialTopic();
+      renderAll();
+    }
+
+    async function bootstrapAuth() {
+      try {
+        const res = await fetch("/api/me");
+        if (!res.ok) {
+          showAuthScreen();
+          return;
+        }
+        const data = await res.json();
+        if (data && data.user) {
+          enterAuthenticatedApp(data.user);
+        } else {
+          showAuthScreen();
+        }
+      } catch {
+        showAuthScreen("Gagal menghubungi server. Pastikan server Go berjalan.");
+      }
+    }
+
+    async function submitLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById("loginSubmitBtn");
+      btn.disabled = true;
+      showAlert(authAlert, "", "");
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById("loginUsername").value,
+            password: document.getElementById("loginPassword").value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(authAlert, data.error || "Login gagal.", "error");
+          return;
+        }
+        document.getElementById("loginPassword").value = "";
+        enterAuthenticatedApp(data.user);
+      } catch {
+        showAlert(authAlert, "Gagal terhubung ke server.", "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function submitRegister(e) {
+      e.preventDefault();
+      const btn = document.getElementById("regSubmitBtn");
+      btn.disabled = true;
+      showAlert(authAlert, "", "");
+      try {
+        const res = await fetch("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: document.getElementById("regFullName").value,
+            username: document.getElementById("regUsername").value,
+            password: document.getElementById("regPassword").value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(authAlert, data.error || "Pendaftaran gagal.", "error");
+          return;
+        }
+        document.getElementById("regPassword").value = "";
+        enterAuthenticatedApp(data.user);
+      } catch {
+        showAlert(authAlert, "Gagal terhubung ke server.", "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function logout() {
+      try {
+        await fetch("/api/logout", { method: "POST" });
+      } catch {}
+      closeAdminModal();
+      closePasswordModal();
+      showAuthScreen();
+    }
+
+    function openPasswordModal() {
+      toggleSidebar(false);
+      showAlert(document.getElementById("pwAlert"), "", "");
+      document.getElementById("oldPw").value = "";
+      document.getElementById("newPw").value = "";
+      document.getElementById("confirmPw").value = "";
+      document.getElementById("passwordModal").classList.add("open");
+    }
+
+    function closePasswordModal() {
+      document.getElementById("passwordModal").classList.remove("open");
+    }
+
+    async function submitChangePassword(e) {
+      e.preventDefault();
+      const pwAlert = document.getElementById("pwAlert");
+      const oldPassword = document.getElementById("oldPw").value;
+      const newPassword = document.getElementById("newPw").value;
+      const confirmPassword = document.getElementById("confirmPw").value;
+
+      if (newPassword !== confirmPassword) {
+        showAlert(pwAlert, "Konfirmasi password baru tidak cocok.", "error");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/me/password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ old_password: oldPassword, new_password: newPassword })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(pwAlert, data.error || "Gagal mengganti password.", "error");
+          return;
+        }
+        showAlert(pwAlert, data.message || "Password berhasil diubah.", "success");
+        document.getElementById("oldPw").value = "";
+        document.getElementById("newPw").value = "";
+        document.getElementById("confirmPw").value = "";
+      } catch {
+        showAlert(pwAlert, "Gagal terhubung ke server.", "error");
+      }
+    }
+
+    function openAdminModal() {
+      toggleSidebar(false);
+      showAlert(document.getElementById("adminAlert"), "", "");
+      document.getElementById("adminModal").classList.add("open");
+      loadAdminOverview();
+    }
+
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.remove("open");
+    }
+
+    function switchAdminTab(tab) {
+      document.querySelectorAll(".admin-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-admintab") === tab);
+      });
+      document.getElementById("adminTabUsers").style.display = tab === "users" ? "block" : "none";
+      document.getElementById("adminTabDocs").style.display = tab === "docs" ? "block" : "none";
+      document.getElementById("adminTabLogs").style.display = tab === "logs" ? "block" : "none";
+    }
+
+    function toggleAddUserForm() {
+      document.getElementById("addUserForm").classList.toggle("open");
+    }
+
+    async function loadAdminOverview() {
+      const adminAlert = document.getElementById("adminAlert");
+      try {
+        const res = await fetch("/api/admin/overview");
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(adminAlert, data.error || "Gagal memuat panel admin.", "error");
+          return;
+        }
+        document.getElementById("statUsers").textContent = data.stats?.total_users ?? 0;
+        document.getElementById("statDocs").textContent = data.stats?.total_documents ?? 0;
+        document.getElementById("statChunks").textContent = data.stats?.total_chunks ?? 0;
+        document.getElementById("statChats").textContent = data.stats?.total_chats ?? 0;
+
+        renderAdminUsers(data.users || []);
+        renderAdminDocs(data.documents || []);
+        renderAdminLogs(data.logs || []);
+      } catch {
+        showAlert(adminAlert, "Gagal menghubungi endpoint admin.", "error");
+      }
+    }
+
+    function renderAdminUsers(users) {
+      const tbody = document.getElementById("adminUsersBody");
+      tbody.innerHTML = "";
+      users.forEach(u => {
+        const isSelf = currentUser && u.id === currentUser.id;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHTML(u.username)}</strong>${isSelf ? ' <span style="font-size:11px;color:var(--text-muted)">(Anda)</span>' : ""}</td>
+          <td>${escapeHTML(u.full_name || u.username)}</td>
+          <td><span class="role-badge ${u.role === "admin" ? "admin" : "user"}">${u.role.toUpperCase()}</span></td>
+          <td><span class="status-pill ${u.is_active ? "on" : "off"}">${u.is_active ? "Aktif" : "Nonaktif"}</span></td>
+          <td></td>
+        `;
+        const actionsTd = tr.lastElementChild;
+
+        const resetBtn = document.createElement("button");
+        resetBtn.className = "mini-btn";
+        resetBtn.type = "button";
+        resetBtn.textContent = "Reset Password";
+        resetBtn.onclick = () => adminResetPassword(u.id, u.username);
+        actionsTd.appendChild(resetBtn);
+
+        if (!isSelf) {
+          const roleBtn = document.createElement("button");
+          roleBtn.className = "mini-btn";
+          roleBtn.type = "button";
+          roleBtn.textContent = u.role === "admin" ? "Jadi User" : "Jadi Admin";
+          roleBtn.onclick = () => adminPatchUser(u.id, { role: u.role === "admin" ? "user" : "admin" });
+          actionsTd.appendChild(roleBtn);
+
+          const activeBtn = document.createElement("button");
+          activeBtn.className = "mini-btn";
+          activeBtn.type = "button";
+          activeBtn.textContent = u.is_active ? "Nonaktifkan" : "Aktifkan";
+          activeBtn.onclick = () => adminPatchUser(u.id, { is_active: !u.is_active });
+          actionsTd.appendChild(activeBtn);
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "mini-btn danger";
+          delBtn.type = "button";
+          delBtn.textContent = "Hapus";
+          delBtn.onclick = () => adminDeleteUser(u.id, u.username);
+          actionsTd.appendChild(delBtn);
+        }
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAdminDocs(docs) {
+      const tbody = document.getElementById("adminDocsBody");
+      tbody.innerHTML = "";
+      if (!docs.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Belum ada dokumen terindeks.</td></tr>';
+        return;
+      }
+      docs.forEach(d => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHTML(d.filename)}</td>
+          <td>${escapeHTML(d.category)}</td>
+          <td>${escapeHTML(d.topic)}</td>
+          <td>${escapeHTML((d.file_type || "").toUpperCase())}</td>
+          <td>${d.chunk_count}</td>
+          <td></td>
+        `;
+        const delBtn = document.createElement("button");
+        delBtn.className = "mini-btn danger";
+        delBtn.type = "button";
+        delBtn.textContent = "Hapus";
+        delBtn.onclick = () => adminDeleteDoc(d.id, d.filename);
+        tr.lastElementChild.appendChild(delBtn);
+        tbody.appendChild(tr);
+      });
+    }
+
+    let trainingPollTimer = null;
+
+    function setTrainingButtonsBusy(busy) {
+      const uploadBtn = document.getElementById("uploadSubmitBtn");
+      const scanBtn = document.getElementById("scanDataBtn");
+      if (uploadBtn) {
+        uploadBtn.disabled = busy;
+        uploadBtn.textContent = busy ? "Sedang Training..." : "Upload & Training";
+      }
+      if (scanBtn) {
+        scanBtn.disabled = busy;
+        scanBtn.textContent = busy ? "Memproses..." : "Scan & Training Folder data/";
+      }
+    }
+
+    function startTrainingPoll() {
+      if (trainingPollTimer) return;
+      setTrainingButtonsBusy(true);
+      pollTrainingOnce();
+      trainingPollTimer = setInterval(pollTrainingOnce, 1500);
+    }
+
+    function stopTrainingPoll() {
+      if (trainingPollTimer) {
+        clearInterval(trainingPollTimer);
+        trainingPollTimer = null;
+      }
+      setTrainingButtonsBusy(false);
+    }
+
+    async function pollTrainingOnce() {
+      const adminAlert = document.getElementById("adminAlert");
+      try {
+        const res = await fetch("/api/admin/training-status");
+        if (!res.ok) {
+          stopTrainingPoll();
+          return;
+        }
+        const st = await res.json();
+        if (st.running) {
+          setTrainingButtonsBusy(true);
+          const filePart = st.current_file ? `[${st.current_file}] ` : "";
+          const progPart = st.progress || st.message || "Memproses...";
+          showAlert(adminAlert, `Sedang training di server: ${filePart}${progPart}`, "success");
+          return;
+        }
+
+        stopTrainingPoll();
+        if (st.error) {
+          showAlert(adminAlert, st.error, "error");
+        } else if (st.message) {
+          showAlert(adminAlert, st.message, "success");
+          loadAdminOverview();
+        }
+      } catch {
+        // Jangan langsung hentikan poll jika koneksi sempat goyang; biarkan mencoba lagi.
+      }
+    }
+
+    async function submitUploadDoc(e) {
+      e.preventDefault();
+      const adminAlert = document.getElementById("adminAlert");
+      const fileInput = document.getElementById("uploadFileInput");
+      if (!fileInput.files || !fileInput.files.length) {
+        showAlert(adminAlert, "Pilih file terlebih dahulu.", "error");
+        return;
+      }
+
+      setTrainingButtonsBusy(true);
+      showAlert(adminAlert, "Mengunggah file ke server...", "success");
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      formData.append("category", document.getElementById("uploadCategory").value);
+      formData.append("topic", document.getElementById("uploadTopic").value);
+
+      try {
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setTrainingButtonsBusy(false);
+          showAlert(adminAlert, data.error || "Gagal upload & training dokumen.", "error");
+          return;
+        }
+        document.getElementById("uploadDocForm").reset();
+        if (res.status === 202 || data.status === "running") {
+          showAlert(adminAlert, data.message || "Proses training dimulai di background...", "success");
+          startTrainingPoll();
+        } else {
+          setTrainingButtonsBusy(false);
+          showAlert(adminAlert, data.message || "Dokumen berhasil ditraining ke RAG.", "success");
+          loadAdminOverview();
+        }
+      } catch {
+        setTrainingButtonsBusy(false);
+        showAlert(adminAlert, "Gagal terhubung ke server saat upload.", "error");
+      }
+    }
+
+    async function triggerScanData() {
+      const adminAlert = document.getElementById("adminAlert");
+      setTrainingButtonsBusy(true);
+      showAlert(adminAlert, "Memulai pemindaian folder data/...", "success");
+
+      try {
+        const res = await fetch("/api/admin/ingest", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) {
+          setTrainingButtonsBusy(false);
+          showAlert(adminAlert, data.error || "Gagal memindai folder data/.", "error");
+          return;
+        }
+        if (res.status === 202 || data.status === "running") {
+          showAlert(adminAlert, data.message || "Pemindaian & training berjalan di background...", "success");
+          startTrainingPoll();
+        } else {
+          setTrainingButtonsBusy(false);
+          showAlert(adminAlert, data.message || "Training selesai.", "success");
+          loadAdminOverview();
+        }
+      } catch {
+        setTrainingButtonsBusy(false);
+        showAlert(adminAlert, "Gagal menghubungi server saat training folder data/.", "error");
+      }
+    }
+
+    async function adminDeleteDoc(docID, filename) {
+      if (!confirm(`Hapus dokumen '${filename}' dari RAG (MySQL, Qdrant, & folder data)?`)) return;
+      const adminAlert = document.getElementById("adminAlert");
+      try {
+        const res = await fetch(`/api/admin/documents/${docID}`, { method: "DELETE" });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(adminAlert, data.error || "Gagal menghapus dokumen.", "error");
+          return;
+        }
+        showAlert(adminAlert, data.message || "Dokumen dihapus.", "success");
+        loadAdminOverview();
+      } catch {
+        showAlert(adminAlert, "Gagal menghubungi server.", "error");
+      }
+    }
+
+    function renderAdminLogs(logs) {
+      const tbody = document.getElementById("adminLogsBody");
+      tbody.innerHTML = "";
+      if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Belum ada riwayat pertanyaan.</td></tr>';
+        return;
+      }
+      logs.forEach(l => {
+        const tr = document.createElement("tr");
+        const dt = l.created_at ? new Date(l.created_at).toLocaleString("id-ID") : "";
+        tr.innerHTML = `
+          <td><strong>${escapeHTML(l.username)}</strong></td>
+          <td>${escapeHTML(l.topic || "Umum")}</td>
+          <td>${escapeHTML(l.question)}</td>
+          <td style="font-size:12px;color:var(--text-muted)">${escapeHTML(l.source || "-")}</td>
+          <td style="font-size:12px;white-space:nowrap">${escapeHTML(dt)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function submitAddUser(e) {
+      e.preventDefault();
+      const adminAlert = document.getElementById("adminAlert");
+      try {
+        const res = await fetch("/api/admin/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById("newUserUsername").value,
+            full_name: document.getElementById("newUserFullName").value,
+            password: document.getElementById("newUserPassword").value,
+            role: document.getElementById("newUserRole").value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(adminAlert, data.error || "Gagal menambah user.", "error");
+          return;
+        }
+        showAlert(adminAlert, `Akun '${data.user.username}' berhasil dibuat.`, "success");
+        document.getElementById("addUserForm").reset();
+        document.getElementById("addUserForm").classList.remove("open");
+        loadAdminOverview();
+      } catch {
+        showAlert(adminAlert, "Gagal menghubungi server.", "error");
+      }
+    }
+
+    async function adminResetPassword(userID, username) {
+      const pw = prompt(`Masukkan password baru untuk akun '${username}' (minimal 6 karakter):`);
+      if (pw === null) return;
+      if (pw.length < 6) {
+        showAlert(document.getElementById("adminAlert"), "Password minimal 6 karakter.", "error");
+        return;
+      }
+      await adminPatchUser(userID, { password: pw }, `Password untuk '${username}' berhasil direset.`);
+    }
+
+    async function adminPatchUser(userID, payload, successMsg = "Data akun berhasil diperbarui.") {
+      const adminAlert = document.getElementById("adminAlert");
+      try {
+        const res = await fetch(`/api/admin/users/${userID}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(adminAlert, data.error || "Gagal memperbarui akun.", "error");
+          return;
+        }
+        showAlert(adminAlert, successMsg, "success");
+        loadAdminOverview();
+      } catch {
+        showAlert(adminAlert, "Gagal menghubungi server.", "error");
+      }
+    }
+
+    async function adminDeleteUser(userID, username) {
+      if (!confirm(`Hapus akun '${username}' beserta riwayat chatnya?`)) return;
+      const adminAlert = document.getElementById("adminAlert");
+      try {
+        const res = await fetch(`/api/admin/users/${userID}`, { method: "DELETE" });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(adminAlert, data.error || "Gagal menghapus user.", "error");
+          return;
+        }
+        showAlert(adminAlert, `Akun '${username}' dihapus.`, "success");
+        loadAdminOverview();
+      } catch {
+        showAlert(adminAlert, "Gagal menghubungi server.", "error");
+      }
+    }
+
     initTheme();
-    renderAll();
+    bootstrapAuth();
   </script>
 </body>
 </html>

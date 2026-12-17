@@ -24,6 +24,7 @@ const (
 // ChatRequest represents the incoming JSON payload for /api/chat.
 type ChatRequest struct {
 	Message string `json:"message"`
+	Topic   string `json:"topic,omitempty"`
 }
 
 // ChatResponse represents the JSON payload returned by /api/chat.
@@ -33,9 +34,11 @@ type ChatResponse struct {
 }
 
 type chatServer struct {
-	ai     *aiProvider
-	mysql  *mysqlStore
-	qdrant *qdrantClient
+	ai      *aiProvider
+	mysql   *mysqlStore
+	store   authStore
+	qdrant  *qdrantClient
+	dataDir string
 }
 
 const ragSystemInstruction = `Anda adalah asisten AI resmi untuk layanan informasi dan konsultasi anggaran yang berfokus pada 3 domain utama:
@@ -47,7 +50,16 @@ Aturan ketat yang WAJIB Anda patuhi:
 - Jawab pertanyaan pengguna HANYA berdasarkan kutipan dokumen referensi (Peraturan, Pedoman, dan QnA) yang diberikan pada pesan pengguna.
 - DILARANG mengarang, menebak, atau menambahkan peraturan, pasal, nominal, atau prosedur yang tidak tertulis pada referensi.
 - Jika informasi yang ditanyakan tidak ditemukan atau tidak cukup jelas pada referensi yang tersedia, katakan dengan jujur dan sopan: "Maaf, informasi tersebut tidak ditemukan dalam dokumen referensi anggaran yang tersedia saat ini."
-- Gunakan bahasa Indonesia yang jelas, sopan, terstruktur, dan sebutkan dasar peraturan/pedoman bila tercantum pada referensi.`
+- Gunakan bahasa Indonesia yang jelas, sopan, terstruktur, dan sebutkan dasar peraturan/pedoman bila tercantum pada referensi.
+
+Aturan format tampilan:
+- Jika menjelaskan perbandingan, daftar syarat, jadwal, komponen, atau rincian data, sajikan menggunakan **Tabel Markdown** yang rapi (baris header, pemisah |---|---|, dan isi sel yang ringkas).
+- Jika menjelaskan alur proses, tahapan berurutan, struktur, atau jika pengguna meminta diagram/flowchart, sertakan **Diagram Mermaid** di dalam blok kode ` + "```mermaid" + ` ... ` + "```" + `.
+- Aturan sintaks Mermaid agar valid saat dirender:
+  1. Gunakan tipe diagram standar seperti ` + "`flowchart TD`" + `, ` + "`flowchart LR`" + `, atau ` + "`sequenceDiagram`" + `.
+  2. Untuk flowchart, selalu bungkus teks label node yang mengandung spasi, tanda kurung ` + "`()`" + `, atau karakter khusus menggunakan tanda kutip ganda, contoh: ` + "`A[\"Pengajuan Revisi (DIPA)\"] --> B[\"Verifikasi DJA\"]`" + `.
+  3. Jangan gunakan tag HTML (seperti ` + "`<br>`" + `) di dalam label Mermaid.
+  4. Seluruh isi tabel dan diagram tetap wajib bersumber dari dokumen referensi yang diberikan.`
 
 func writeJSON(w http.ResponseWriter, status int, payload ChatResponse) {
 	w.Header().Set("Content-Type", "application/json")
@@ -57,8 +69,11 @@ func writeJSON(w http.ResponseWriter, status int, payload ChatResponse) {
 	}
 }
 
-func formatRAGPrompt(question string, chunks []RetrievedChunk) string {
+func formatRAGPrompt(question, topic string, chunks []RetrievedChunk) string {
 	var sb strings.Builder
+	if topic != "" {
+		sb.WriteString(fmt.Sprintf("Topik Diskusi Aktif: %s\n\n", topic))
+	}
 	sb.WriteString("Berikut adalah kutipan dokumen referensi resmi dari basis pengetahuan:\n\n")
 	for i, c := range chunks {
 		sb.WriteString(fmt.Sprintf("[Referensi %d | Kategori: %s | Topik: %s | File: %s | Bagian: %s]\n",
@@ -143,7 +158,13 @@ func (s *chatServer) chatHandler(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), ragRequestTimeout)
 	defer cancel()
 
-	queryVectors, err := embedTexts(ctx, s.ai, "RETRIEVAL_QUERY", []string{msg})
+	topic := strings.TrimSpace(req.Topic)
+	searchQuery := msg
+	if topic != "" && !strings.Contains(strings.ToLower(msg), strings.ToLower(topic)) {
+		searchQuery = fmt.Sprintf("%s: %s", topic, msg)
+	}
+
+	queryVectors, err := embedTexts(ctx, s.ai, "RETRIEVAL_QUERY", []string{searchQuery})
 	if err != nil {
 		log.Printf("error embedding pertanyaan (%s): %v", s.ai.activeEmbedLabel(), err)
 		writeJSON(w, http.StatusBadGateway, ChatResponse{
@@ -197,7 +218,7 @@ func (s *chatServer) chatHandler(w http.ResponseWriter, r *http.Request) {
 		chunks[i].Score = scoreByID[chunks[i].ChunkID]
 	}
 
-	prompt := formatRAGPrompt(msg, chunks)
+	prompt := formatRAGPrompt(msg, topic, chunks)
 	reply, err := s.ai.generateReply(ctx, ragSystemInstruction, prompt)
 	if err != nil {
 		log.Printf("error memanggil AI (%s): %v", s.ai.activeChatLabel(), err)
@@ -214,9 +235,16 @@ func (s *chatServer) chatHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	source := formatSources(chunks)
+	if user := currentUserFromContext(r.Context()); user != nil && s.store != nil {
+		if logErr := s.store.saveChatLog(ctx, user.ID, topic, msg, reply, source); logErr != nil {
+			log.Printf("peringatan gagal menyimpan chat_logs: %v", logErr)
+		}
+	}
+
 	writeJSON(w, http.StatusOK, ChatResponse{
 		Reply:  reply,
-		Source: formatSources(chunks),
+		Source: source,
 	})
 }
 
@@ -240,7 +268,7 @@ func main() {
 	}
 
 	if *ingestFlag && *dryRunFlag {
-		if err := runIngest(ctx, dataDir, *filterFlag, *forceFlag, true, nil, nil, nil); err != nil {
+		if _, err := runIngest(ctx, dataDir, *filterFlag, *forceFlag, true, nil, nil, nil); err != nil {
 			log.Fatalf("Dry-run ingestion gagal: %v", err)
 		}
 		return
@@ -267,13 +295,16 @@ func main() {
 	}
 
 	if *ingestFlag {
-		if err := runIngest(ctx, dataDir, *filterFlag, *forceFlag, false, ai, mysql, qdrant); err != nil {
+		if _, err := runIngest(ctx, dataDir, *filterFlag, *forceFlag, false, ai, mysql, qdrant); err != nil {
 			log.Fatalf("Ingestion gagal: %v", err)
 		}
 		return
 	}
 
 	if mysql != nil {
+		if err := mysql.ensureDefaultAccounts(ctx); err != nil {
+			log.Printf("PERINGATAN: gagal menyiapkan akun default: %v", err)
+		}
 		if totalChunks, countErr := mysql.countChunks(ctx); countErr == nil {
 			fmt.Printf("MySQL terhubung (%d potongan teks terindeks).\n", totalChunks)
 			if totalChunks == 0 {
@@ -285,15 +316,34 @@ func main() {
 		fmt.Printf("Qdrant terhubung (%s, collection: %s).\n", qdrant.baseURL, qdrant.collection)
 	}
 
+	var store authStore
+	if mysql != nil {
+		store = mysql
+	}
+
 	srv := &chatServer{
-		ai:     ai,
-		mysql:  mysql,
-		qdrant: qdrant,
+		ai:      ai,
+		mysql:   mysql,
+		store:   store,
+		qdrant:  qdrant,
+		dataDir: dataDir,
 	}
 
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.Dir("./web")))
-	mux.HandleFunc("/api/chat", srv.chatHandler)
+	mux.HandleFunc("/api/login", srv.loginHandler)
+	mux.HandleFunc("/api/register", srv.registerHandler)
+	mux.HandleFunc("/api/logout", srv.logoutHandler)
+	mux.HandleFunc("/api/me", srv.requireAuth(srv.meHandler))
+	mux.HandleFunc("/api/me/password", srv.requireAuth(srv.changeOwnPasswordHandler))
+	mux.HandleFunc("/api/chat", srv.requireAuth(srv.chatHandler))
+	mux.HandleFunc("/api/admin/overview", srv.requireAdmin(srv.adminOverviewHandler))
+	mux.HandleFunc("/api/admin/users", srv.requireAdmin(srv.adminUsersHandler))
+	mux.HandleFunc("/api/admin/users/", srv.requireAdmin(srv.adminUserDetailHandler))
+	mux.HandleFunc("/api/admin/upload", srv.requireAdmin(srv.adminUploadHandler))
+	mux.HandleFunc("/api/admin/ingest", srv.requireAdmin(srv.adminIngestHandler))
+	mux.HandleFunc("/api/admin/training-status", srv.requireAdmin(srv.adminTrainingStatusHandler))
+	mux.HandleFunc("/api/admin/documents/", srv.requireAdmin(srv.adminDocumentDetailHandler))
 
 	addr := ":" + port
 	fmt.Printf("Server berjalan di http://localhost:%s (chat: %s, embedding: %s)\n",

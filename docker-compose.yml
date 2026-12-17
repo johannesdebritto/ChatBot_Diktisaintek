@@ -29,6 +29,24 @@ services:
     volumes:
       - qdrant_data:/qdrant/storage
 
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: chatbot-cloudflared
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://host.docker.internal:${PORT:-8080}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  cloudflared-named:
+    image: cloudflare/cloudflared:latest
+    container_name: chatbot-cloudflared-named
+    profiles: ["tunnel-named"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   mysql_data:
   qdrant_data:
